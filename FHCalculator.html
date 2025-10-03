@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contador de Pontos Acumulados</title>
+    <!-- Carregamento do Tailwind CSS para estilização responsiva e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary-dark': '#374151',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para melhor visualização */
+        body {
+            background-color: #f4f7f9;
+        }
+        .container-card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 0 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        /* Classe para abas */
+        .tab-button.active {
+            border-bottom-color: #4f46e5;
+            color: #4f46e5;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 font-sans">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Título e Contador de Pontos (Sempre visível no topo) -->
+        <header class="bg-white p-6 rounded-xl container-card mb-6 border-b-4 border-indigo-600">
+            <h1 class="text-3xl font-extrabold text-gray-800 mb-4">Rastreador de Conquistas e Pontuação</h1>
+
+            <!-- NOVO LAYOUT: Totais + Tabela de Tiers Lado a Lado -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Coluna 1: Totais e Progresso (1/3 da largura no desktop) -->
+                <div class="lg:col-span-1 flex flex-col justify-center bg-indigo-50 p-4 rounded-xl space-y-4">
+                    
+                    <!-- Total e Tier Atual -->
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <span class="text-lg font-semibold text-gray-700">Total de Pontos Acumulados:</span>
+                            <span id="totalPoints" class="text-3xl font-bold text-indigo-700 ml-3">0</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-lg font-semibold text-gray-700">Tier Atual:</span>
+                            <span id="currentTier" class="text-3xl font-bold text-indigo-700 ml-3">Tier 1</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Pontos Faltando para o Próximo Tier -->
+                    <div id="pointsToNextTierContainer" class="mt-3 p-3 bg-white rounded-lg border border-indigo-300">
+                        <p id="pointsToNextTier" class="text-sm font-medium text-gray-700"></p>
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Tabela de Tiers (2/3 da largura no desktop) -->
+                <div class="lg:col-span-2">
+                    <h2 class="text-xl font-bold text-gray-800 mb-2 border-b pb-1">Força Heróica - Tiers de Pontuação</h2>
+                    <div class="overflow-x-auto shadow-md rounded-lg">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-indigo-100">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-bold text-indigo-700 uppercase tracking-wider">Tier</th>
+                                    <th class="px-3 py-2 text-left text-xs font-bold text-indigo-700 uppercase tracking-wider">Intervalo de Pontos</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tierTableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Tiers serão injetados aqui pelo JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navegação por Abas -->
+        <div class="flex border-b border-gray-200 mb-4 overflow-x-auto pb-1">
+            <button id="tab-geral" onclick="showTab('geral')"
+                class="tab-button active flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Geral e Profissional
+            </button>
+            <button id="tab-combate" onclick="showTab('combate')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Combate e Caçada
+            </button>
+            <button id="tab-eventos" onclick="showTab('eventos')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Eventos
+            </button>
+            <button id="tab-missoes" onclick="showTab('missoes')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Missões
+            </button>
+            <button id="tab-instancias" onclick="showTab('instancias')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Instâncias
+            </button>
+            <button id="tab-refinos" onclick="showTab('refinos')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Refinos de Equipamento
+            </button>
+            <button id="tab-especiais" onclick="showTab('especiais')"
+                class="tab-button flex-shrink-0 py-2 px-4 text-sm sm:text-base text-gray-500 hover:text-indigo-600 border-b-2 border-transparent transition duration-150 ease-in-out focus:outline-none">
+                Especiais
+            </button>
+        </div>
+
+        <!-- Conteúdo da Tabela de Conquistas/Refinos -->
+        <div class="bg-white rounded-xl container-card overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead id="tableHead" class="bg-gray-50">
+                    <!-- Cabeçalho dinâmico para Conquistas ou Refinos -->
+                </thead>
+                <tbody id="dataTable" class="bg-white divide-y divide-gray-200">
+                    <!-- As linhas da tabela serão injetadas aqui pelo JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        // CHAVES DE LOCAL STORAGE
+        const ACHIEVEMENT_KEY = 'achievementData';
+        const REFINE_KEY = 'refineQuantityData';
+
+        // Dados do sistema de Tiers (Força Heróica)
+        const tiers = [
+            { name: 'Tier 1', min: 0, max: 550 },
+            { name: 'Tier 2', min: 551, max: 2200 },
+            { name: 'Tier 3', min: 2201, max: 5500 },
+            { name: 'Tier 4', min: 5501, max: 8800 },
+            { name: 'Tier 5', min: 8801, max: Infinity }, // Tier máximo, usa Infinity
+        ];
+
+        // --- DADOS PARA O SISTEMA DE REFINOS ---
+        const refineTiers = [
+            { level: '+7', points: 30 },
+            { level: '+8', points: 40 },
+            { level: '+9', points: 55 },
+            { level: '+10', points: 70 },
+            { level: '+11', points: 120 },
+            { level: '+12', points: 180 },
+            { level: '+13', points: 260 },
+            { level: '+14', points: 360 },
+            { level: '+15', points: 500 },
+        ];
+
+        // Estado para rastrear a quantidade de itens em cada nível de refino
+        let refineQuantities = refineTiers.reduce((acc, tier) => {
+            acc[tier.level] = 0;
+            return acc;
+        }, {});
+        
+        // Variável global para armazenar todos os dados da tabela (Conquistas com Checkbox)
+        // ESTA É A VERSÃO BASE dos dados (checked será carregado do LocalStorage)
+        let tableData = [
+            // --- GRUPO 1: GERAL E PROFISSIONAL (Refinador, Classes, Passe, Votos) ---
+            
+            // Refinador (Estes pontos são para conquistas fixas, não para a aba de cálculo dinâmico)
+            { description: "Refinador Competente: Refine 1 equipamento até o +7", points: 2, checked: false, id: 1, group: 'geral' },
+            { description: "Refinador Avançado: Refine 1 equipamento até o +10", points: 3, checked: false, id: 2, group: 'geral' },
+            { description: "Refinador Veterano: Refine 6 equipamentos até o +10", points: 15, checked: false, id: 3, group: 'geral' },
+            { description: "Refinador Experiente: Refine 1 equipamento até o +12", points: 30, checked: false, id: 4, group: 'geral' },
+            { description: "Refinador Mestre: Refine 6 equipamentos até o +12", points: 250, checked: false, id: 5, group: 'geral' },
+            { description: "Refinador Lendário: Refine 1 equipamento até o +15", points: 100, checked: false, id: 6, group: 'geral' },
+            { description: "Refinador Supremo [Título: Artesão das Chamas]: Refine 6 equipamento até o +15", points: 1100, checked: false, id: 7, group: 'geral' },
+            // Mestre das Classes
+            { description: "Mestre das Classes (1): Alcance o nível máximo com um Lorde", points: 10, checked: false, id: 8, group: 'geral' },
+            { description: "Mestre das Classes (2): Alcance o nível máximo com um Sumo-Sacerdote", points: 10, checked: false, id: 9, group: 'geral' },
+            { description: "Mestre das Classes (3): Alcance o nível máximo com um Arquimago", points: 10, checked: false, id: 10, group: 'geral' },
+            { description: "Mestre das Classes (4): Alcance o nível máximo com um Mestre-Ferreiro", points: 10, checked: false, id: 11, group: 'geral' },
+            { description: "Mestre das Classes (5): Alcance o nível máximo com um Atirador de Elite", points: 10, checked: false, id: 12, group: 'geral' },
+            { description: "Mestre das Classes (6): Alcance o nível máximo com um Algoz", points: 10, checked: false, id: 13, group: 'geral' },
+            { description: "Mestre das Classes (7): Alcance o nível máximo com um Paladino", points: 10, checked: false, id: 14, group: 'geral' },
+            { description: "Mestre das Classes (8): Alcance o nível máximo com um Mestre", points: 10, checked: false, id: 15, group: 'geral' },
+            { description: "Mestre das Classes (9): Alcance o nível máximo com um Professor", points: 10, checked: false, id: 16, group: 'geral' },
+            { description: "Mestre das Classes (10): Alcance o nível máximo com um Desordeiro", points: 10, checked: false, id: 17, group: 'geral' },
+            { description: "Mestre das Classes (11): Alcance o nível máximo com um Criador", points: 10, checked: false, id: 18, group: 'geral' },
+            { description: "Mestre das Classes (12): Alcance o nível máximo com um Menestrel", points: 10, checked: false, id: 19, group: 'geral' },
+            { description: "Mestre das Classes (13): Alcance o nível máximo com uma Cigana", points: 10, checked: false, id: 20, group: 'geral' },
+            { description: "Mestre das Classes (14): Alcance o nível máximo com um Justiceiro", points: 12, checked: false, id: 21, group: 'geral' },
+            { description: "Mestre das Classes (15): Alcance o nível máximo com um Ninja", points: 12, checked: false, id: 22, group: 'geral' },
+            { description: "Mestre das Classes (16): Alcance o nível máximo com um Taekwon", points: 10, checked: false, id: 23, group: 'geral' },
+            { description: "Mestre das Classes (17): Alcance o nível máximo com um Mestre-Taekwon", points: 12, checked: false, id: 24, group: 'geral' },
+            { description: "Mestre das Classes (18): Alcance o nível máximo com um Espiritualista", points: 12, checked: false, id: 25, group: 'geral' },
+            { description: "Mestre das Classes (19): Alcance o nível máximo com um S. Aprendiz Expandido", points: 12, checked: false, id: 26, group: 'geral' },
+            // Conquistador do Passe
+            { description: "Conquistador do Passe (1): Complete 1 Passe de Batalha", points: 10, checked: false, id: 27, group: 'geral' },
+            { description: "Conquistador do Passe (2): Complete 10 Passes de Batalha", points: 30, checked: false, id: 28, group: 'geral' },
+            { description: "Conquistador do Passe (3): Complete 50 Passes de Batalha", points: 65, checked: false, id: 29, group: 'geral' },
+            { description: "Conquistador do Passe (4) [Título: Mercenário Dourado]: Complete 100 Passes de Batalha", points: 195, checked: false, id: 30, group: 'geral' },
+            // Aventureiro Ativo
+            { description: "Aventureiro Ativo (1): Gaste 3 Pontos por Votos", points: 5, checked: false, id: 31, group: 'geral' },
+            { description: "Aventureiro Ativo (2): Gaste 90 Pontos por Votos", points: 20, checked: false, id: 32, group: 'geral' },
+            { description: "Aventureiro Ativo (3): Gaste 450 Pontos por Votos", points: 45, checked: false, id: 33, group: 'geral' },
+            { description: "Aventureiro Ativo (4) [Título: Carteirinha RagnaTales]: Gaste 1095 Pontos por Votos", points: 130, checked: false, id: 34, group: 'geral' },
+
+            // --- GRUPO 2: COMBATE E CAÇADA (Chefes, Monstros) ---
+
+            // Chefes
+            { description: "Chefes (1): Derrote 10 Chefes de mapa", points: 5, checked: false, id: 35, group: 'combate' },
+            { description: "Chefes (2): Derrote 50 Chefes de mapa", points: 12, checked: false, id: 36, group: 'combate' },
+            { description: "Chefes (3): Derrote 100 Chefes de mapa", points: 28, checked: false, id: 37, group: 'combate' },
+            { description: "Chefes (4): Derrote 500 Chefes de mapa", points: 60, checked: false, id: 38, group: 'combate' },
+            { description: "Chefes (5) [Título: Aniquilador de Titãs]: Derrote 1.000 Chefes de mapa", points: 195, checked: false, id: 39, group: 'combate' },
+            // Chefes da Cheffênia
+            { description: "Chefes da Cheffênia (1): Derrote 100 Chefes da Cheffênia", points: 10, checked: false, id: 40, group: 'combate' },
+            { description: "Chefes da Cheffênia (2): Derrote 1.000 Chefes da Cheffênia", points: 30, checked: false, id: 41, group: 'combate' },
+            { description: "Chefes da Cheffênia (3): Derrote 10.000 Chefes da Cheffênia", points: 60, checked: false, id: 42, group: 'combate' },
+            { description: "Chefes da Cheffênia (4): Derrote 100.000 Chefes da Cheffênia", points: 250, checked: false, id: 43, group: 'combate' },
+            { description: "Chefes da Cheffênia (5) [Título: Carrasco dos Imortais]: Derrote 250.000 Chefes da Cheffênia", points: 650, checked: false, id: 44, group: 'combate' },
+            // Caça aos Monstros (Global)
+            { description: "Caça aos Monstros (1) - G: Derrote 10.000 Monstros", points: 25, checked: false, id: 45, group: 'combate' },
+            { description: "Caça aos Monstros (2) - G: Derrote 100.000 Monstros", points: 105, checked: false, id: 46, group: 'combate' },
+            { description: "Caça aos Monstros (3) - G [Título: Extinção Vivente]: Derrote 1.000.000 Monstros", points: 245, checked: false, id: 47, group: 'combate' },
+            // Caça em Verus
+            { description: "Caça em Verus (1) - G: Derrote 10.000 Monstros em Verus", points: 15, checked: false, id: 48, group: 'combate' },
+            { description: "Caça em Verus (2) - G: Derrote 50.000 Monstros em Verus", points: 37, checked: false, id: 49, group: 'combate' },
+            { description: "Caça em Verus (3) - G [Título: Engrenagem Esmagadora]: Derrote 100.000 Monstros em Verus", points: 98, checked: false, id: 50, group: 'combate' },
+            // Caça em Bio 04 (Somatologia)
+            { description: "Caça em Bio 04 (1) - G: Derrote 100.000 Monstros em Somatologia (4)", points: 35, checked: false, id: 51, group: 'combate' },
+            { description: "Caça em Bio 04 (2) - G: Derrote 250.000 Monstros em Somatologia (4)", points: 95, checked: false, id: 52, group: 'combate' },
+            { description: "Caça em Bio 04 (3) - G [Título: Mente Corrompida]: Derrote 500.000 Monstros em Somatologia (4)", points: 245, checked: false, id: 53, group: 'combate' },
+            // Pesadelo de Somatologia
+            { description: "Pesadelo de Somatologia (1) - G: Derrote 10.000 Monstros no Pesadelo de Somatologia", points: 60, checked: false, id: 54, group: 'combate' },
+            { description: "Pesadelo de Somatologia (2) - G: Derrote 50.000 Monstros no Pesadelo de Somatologia", points: 150, checked: false, id: 55, group: 'combate' },
+            { description: "Pesadelo de Somatologia (3) - G [Título: Pesadelo Encarnado]: Derrote 150.000 Monstros no Pesadelo de Somatologia", points: 390, checked: false, id: 56, group: 'combate' },
+            // Exterminadores
+            { description: "Exterminador de Chefes [Título: Exterminador]: Derrote Todos os Chefes de mapas", points: 100, checked: false, id: 57, group: 'combate' },
+            { description: "Exterminador da Cheffênia [Título: Veterano de Batalha]: Derrote Todos os Chefes da Cheffênia", points: 100, checked: false, id: 58, group: 'combate' },
+
+            // --- GRUPO 3: EVENTOS --- 
+            // Eventos Automáticos
+            { description: "Eventos (1): Participe 10 vezes dos Eventos Automáticos", points: 10, checked: false, id: 59, group: 'eventos' },
+            { description: "Eventos (2): Participe 50 vezes dos Eventos Automáticos", points: 25, checked: false, id: 60, group: 'eventos' },
+            { description: "Eventos (3): Participe 100 vezes dos Eventos Automáticos", points: 45, checked: false, id: 61, group: 'eventos' },
+            { description: "Eventos (4) [Título: Arroz de Festa]: Participe 200 vezes dos Eventos Automáticos", points: 120, checked: false, id: 62, group: 'eventos' },
+            // Desafio Elemental
+            { description: "Desafio Elemental (1): Finalize 1 vez o Desafio Elemental", points: 15, checked: false, id: 63, group: 'eventos' },
+            { description: "Desafio Elemental (2): Finalize 5 vezes o Desafio Elemental", points: 30, checked: false, id: 64, group: 'eventos' },
+            { description: "Desafio Elemental (3): Finalize 15 vezes o Desafio Elemental", points: 80, checked: false, id: 65, group: 'eventos' },
+            { description: "Desafio Elemental (4) [Título: Soberano dos Elementos]: Finalize 30 vezes o Desafio Elemental", points: 175, checked: false, id: 66, group: 'eventos' },
+            // Sobrevivente e Cartomante
+            { description: "Sobrevivente [Título: Ceifador]: Vença 1 evento do Sobrevivente", points: 25, checked: false, id: 67, group: 'eventos' },
+            { description: "Cartomante [Título: Cartomante]: Vença 1 evento do Destino Tarô", points: 25, checked: false, id: 68, group: 'eventos' },
+
+            // --- GRUPO 4: MISSÕES --- 
+
+            // Missões Diárias
+            { description: "Missões Diárias (1): Complete 10 Missões Diárias 99", points: 5, checked: false, id: 69, group: 'missoes' },
+            { description: "Missões Diárias (2): Complete 50 Missões Diárias 99", points: 15, checked: false, id: 70, group: 'missoes' },
+            { description: "Missões Diárias (3): Complete 100 Missões Diárias 99", points: 30, checked: false, id: 71, group: 'missoes' },
+            { description: "Missões Diárias (4): Complete 250 Missões Diárias 99", points: 125, checked: false, id: 72, group: 'missoes' },
+            { description: "Missões Diárias (5) [Título: Servo Incansável]: Complete 500 Missões Diárias 99", points: 325, checked: false, id: 73, group: 'missoes' },
+            // Mestre das Missões
+            { description: "Mestre das Missões [Título: Dia Perfeito]: Complete todas as Missões Diárias do dia (10 ~ 99)", points: 100, checked: false, id: 74, group: 'missoes' },
+            
+            // --- GRUPO 5: INSTÂNCIAS --- (Inicia em ID 75)
+
+            // Instâncias Fáceis
+            { description: "Instâncias Fáceis (1): Conclua 1 Instâncias Fáceis", points: 3, checked: false, id: 75, group: 'instancias' },
+            { description: "Instâncias Fáceis (2): Conclua 10 Instâncias Fáceis", points: 6, checked: false, id: 76, group: 'instancias' },
+            { description: "Instâncias Fáceis (3): Conclua 35 Instâncias Fáceis", points: 9, checked: false, id: 77, group: 'instancias' },
+            { description: "Instâncias Fáceis (4) [Título: Desbravador]: Conclua 75 Instâncias Fáceis", points: 12, checked: false, id: 78, group: 'instancias' },
+            // Instâncias Intermediárias
+            { description: "Instâncias Intermediárias (1): Conclua 1 Instância Intermediária", points: 5, checked: false, id: 79, group: 'instancias' },
+            { description: "Instâncias Intermediárias (2): Conclua 10 Instâncias Intermediárias", points: 10, checked: false, id: 80, group: 'instancias' },
+            { description: "Instâncias Intermediárias (3): Conclua 35 Instâncias Intermediárias", points: 15, checked: false, id: 81, group: 'instancias' },
+            { description: "Instâncias Intermediárias (4) [Título: Conquistador]: Conclua 75 Instâncias Intermediárias", points: 20, checked: false, id: 82, group: 'instancias' },
+            // Instâncias Difíceis
+            { description: "Instâncias Difíceis (1): Conclua 1 Instância Difícil", points: 10, checked: false, id: 83, group: 'instancias' },
+            { description: "Instâncias Difíceis (2): Conclua 10 Instâncias Difíceis", points: 30, checked: false, id: 84, group: 'instancias' },
+            { description: "Instâncias Difíceis (3): Conclua 25 Instâncias Difíceis", points: 70, checked: false, id: 85, group: 'instancias' },
+            { description: "Instâncias Difíceis (4) [Título: Triunfador]: Conclua 50 Instâncias Difíceis", points: 140, checked: false, id: 86, group: 'instancias' },
+            // Instâncias das Torres
+            { description: "Instâncias das Torres (1): Conclua 1 Instância das Torres", points: 9, checked: false, id: 87, group: 'instancias' },
+            { description: "Instâncias das Torres (2): Conclua 10 Instâncias das Torres", points: 25, checked: false, id: 88, group: 'instancias' },
+            { description: "Instâncias das Torres (3): Conclua 20 Instâncias das Torres", points: 51, checked: false, id: 89, group: 'instancias' },
+            { description: "Instâncias das Torres (4) [Título: Guardião do Pico]: Conclua 40 Instâncias das Torres", points: 85, checked: false, id: 90, group: 'instancias' },
+            // Instâncias Ilusionais
+            { description: "Instâncias Ilusionais (1): Conclua 1 Instância Ilusional", points: 10, checked: false, id: 91, group: 'instancias' },
+            { description: "Instâncias Ilusionais (2): Conclua 10 Instâncias Ilusionais", points: 20, checked: false, id: 92, group: 'instancias' },
+            { description: "Instâncias Ilusionais (3): Conclua 30 Instâncias Ilusionais", points: 40, checked: false, id: 93, group: 'instancias' },
+            { description: "Instâncias Ilusionais (4) [Título: Pescador de Ilusões]: Conclua 60 Instâncias Ilusionais", points: 80, checked: false, id: 94, group: 'instancias' },
+            // Tormenta dos Deuses
+            { description: "Tormenta dos Deuses (1): Conclua 1 Tormenta dos Deuses", points: 14, checked: false, id: 95, group: 'instancias' },
+            { description: "Tormenta dos Deuses (2): Conclua 3 Tormentas dos Deuses", points: 42, checked: false, id: 96, group: 'instancias' },
+            { description: "Tormenta dos Deuses (3): Conclua 6 Tormentas dos Deuses", points: 84, checked: false, id: 97, group: 'instancias' },
+            { description: "Tormenta dos Deuses (4) [Título: Flagelo dos Deuses]: Conclua 9 Tormentas dos Deuses", points: 210, checked: false, id: 98, group: 'instancias' },
+            // Conquistas Especiais de Instâncias
+            { description: "Lendas Imortais [Título: Sinfonia Impecável]: Derrote 1 Chefe da Tormenta sem mortes no grupo", points: 100, checked: false, id: 99, group: 'instancias' },
+            { description: "Aniquilador Celestial [Título: Relâmpago Ancestral]: Finalize todas as Tormentas no mesmo dia", points: 50, checked: false, id: 100, group: 'instancias' },
+            { description: "Conquistador do Submundo [Título: Conquistador do Submundo]: Elimine a Deusa Hela no Submundo", points: 100, checked: false, id: 101, group: 'instancias' },
+            
+            // --- GRUPE 6: ESPECIAIS --- (Inicia em ID 102)
+            { description: "Jogador Sagaz [Título: Imortal Ascendente]: Alcance o nível máximo sem morrer", points: 50, checked: false, id: 102, group: 'especiais' },
+            { description: "Herói das Relíquias [Título: Forjador dos Céus]: Crie 1 Equipamento Divino", points: 200, checked: false, id: 103, group: 'especiais' },
+            { description: "Aventureiro da 6ª Temporada (Validade 28/12/2025) [Título: Campeão Carmesim]: Alcance o nível máximo com 1 personagem da 6ª Temporada", points: 200, checked: false, id: 104, group: 'especiais' },
+            { description: "Caldeirão em Brasa (Validade 28/12/2025) [Título: Acólito da Lua Carmesim]: Doe ao menos um ingrediente para o caldeirão da Seraphina e a ajude a ativar a Lua de Sangue", points: 50, checked: false, id: 105, group: 'especiais' },
+            { description: "Quebra-Invasão (Validade 28/12/2025) [Título: Ceifador de Malígnos]: Derrote 100 monstros da Invasão de Monstros Malígnos", points: 50, checked: false, id: 106, group: 'especiais' },
+            { description: "O Último em Pé (Validade 28/12/2025) [Título: Pavio Curto]: Vença o Jakk Terrorista", points: 100, checked: false, id: 107, group: 'especiais' },
+            { description: "Cartógrafo da Torre (Validade 28/12/2025) [Título: O Travesso]: Complete a instância Torre das Travessuras 10 vezes", points: 100, checked: false, id: 108, group: 'especiais' },
+            { description: "Fogueira das Bruxas (Validade 28/12/2025) [Título: Quebrador de Feitiços]: Complete a instância Bruxas da Maldade 10 vezes", points: 100, checked: false, id: 109, group: 'especiais' },
+        ];
+
+        const dataTable = document.getElementById('dataTable');
+        const tableHead = document.getElementById('tableHead');
+        const totalPointsElement = document.getElementById('totalPoints');
+        const currentTierElement = document.getElementById('currentTier');
+        const tierTableBody = document.getElementById('tierTableBody');
+        const pointsToNextTierElement = document.getElementById('pointsToNextTier');
+        const pointsToNextTierContainer = document.getElementById('pointsToNextTierContainer');
+        let currentTab = 'geral'; // Define a aba inicial
+
+        // --- FUNÇÕES DE PERSISTÊNCIA (LocalStorage) ---
+
+        /**
+         * Salva o estado atual de checked (conquistas) e quantities (refinos) no LocalStorage.
+         */
+        function saveState() {
+            try {
+                // Salva o estado 'checked' de todas as conquistas
+                const achievementsStatus = tableData.map(item => ({ 
+                    id: item.id, 
+                    checked: item.checked 
+                }));
+                localStorage.setItem(ACHIEVEMENT_KEY, JSON.stringify(achievementsStatus));
+                
+                // Salva o estado de quantidades de refino
+                localStorage.setItem(REFINE_KEY, JSON.stringify(refineQuantities));
+            } catch (e) {
+                console.error("Erro ao salvar no LocalStorage:", e);
+            }
+        }
+
+        /**
+         * Carrega o estado de checked (conquistas) e quantities (refinos) do LocalStorage.
+         */
+        function loadState() {
+            try {
+                // Carrega o estado das conquistas
+                const savedAchievements = localStorage.getItem(ACHIEVEMENT_KEY);
+                if (savedAchievements) {
+                    const loadedStatus = JSON.parse(savedAchievements);
+                    loadedStatus.forEach(savedItem => {
+                        const index = tableData.findIndex(item => item.id === savedItem.id);
+                        if (index !== -1) {
+                            tableData[index].checked = savedItem.checked;
+                        }
+                    });
+                }
+                
+                // Carrega o estado das quantidades de refino
+                const savedRefines = localStorage.getItem(REFINE_KEY);
+                if (savedRefines) {
+                    const loadedRefines = JSON.parse(savedRefines);
+                    refineQuantities = loadedRefines;
+                }
+            } catch (e) {
+                console.error("Erro ao carregar do LocalStorage, usando estado inicial.", e);
+            }
+        }
+
+
+        // --- FUNÇÕES DE CÁLCULO E RENDERIZAÇÃO ---
+
+        /**
+         * Retorna o nome do Tier com base na pontuação.
+         * @param {number} points - Total de pontos.
+         * @returns {object} Um objeto contendo o nome do Tier e o índice.
+         */
+        function getTierInfo(points) {
+            for (let i = 0; i < tiers.length; i++) {
+                const tier = tiers[i];
+                if (points >= tier.min && points <= tier.max) {
+                    return { name: tier.name, index: i };
+                }
+            }
+            // Retorna o último tier se ultrapassar
+            return { name: tiers[tiers.length - 1].name, index: tiers.length - 1 };
+        }
+
+        /**
+         * Renderiza a tabela de Tiers (dentro do cabeçalho).
+         */
+        function renderTierTable() {
+            tierTableBody.innerHTML = '';
+
+            tiers.forEach(tier => {
+                // Formata o valor máximo (se for Infinity, exibe 'MAX')
+                const maxDisplay = tier.max === Infinity ? 'MAX' : tier.max.toLocaleString('pt-BR');
+                
+                const rowHtml = `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-3 py-2 whitespace-nowrap text-sm font-bold text-gray-900">${tier.name}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-700">${tier.min.toLocaleString('pt-BR')} ~ ${maxDisplay}</td>
+                    </tr>
+                `;
+                tierTableBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        /**
+         * Calcula o total de pontos da aba de Refinos.
+         * @returns {number} O total de pontos gerados pelos refinos.
+         */
+        function calculateRefinePoints() {
+            let refineTotal = 0;
+            refineTiers.forEach(tier => {
+                const quantity = refineQuantities[tier.level] || 0;
+                refineTotal += quantity * tier.points;
+            });
+            return refineTotal;
+        }
+
+        /**
+         * Calcula o total de pontos somando Conquistas (checkbox) e Refinos (input) e atualiza a exibição.
+         */
+        function updateTotalScore() {
+            // 1. Cálculo do Total de Conquistas (Checkbox)
+            const achievementTotal = tableData.reduce((sum, row) => {
+                return sum + (row.checked ? row.points : 0);
+            }, 0);
+            
+            // 2. Cálculo do Total de Refinos (Input)
+            const refineTotal = calculateRefinePoints();
+
+            // 3. Soma total
+            const total = achievementTotal + refineTotal;
+            
+            // 4. Atualiza a pontuação total (formatada com ponto como separador de milhar)
+            totalPointsElement.textContent = total.toLocaleString('pt-BR');
+
+            // 5. Calcula e atualiza o Tier atual
+            const tierInfo = getTierInfo(total);
+            currentTierElement.textContent = tierInfo.name;
+
+            // 6. Calcula pontos para o próximo Tier
+            if (tierInfo.index < tiers.length - 1) {
+                // Se não for o Tier Máximo
+                const nextTier = tiers[tierInfo.index + 1];
+                const pointsNeeded = nextTier.min - total;
+                
+                pointsToNextTierElement.innerHTML = `Faltam <span class="text-lg font-extrabold text-red-600">${pointsNeeded.toLocaleString('pt-BR')}</span> pontos para o **${nextTier.name}** (${nextTier.min.toLocaleString('pt-BR')} pts)`;
+            } else {
+                // Se for o Tier Máximo
+                pointsToNextTierElement.innerHTML = `Parabéns! Você alcançou o **${tiers[tiers.length - 1].name}** (Tier Máximo)! 🎉`;
+            }
+
+            // 7. Atualiza o subtotal da aba de Refinos se ela estiver visível
+            const refineTotalElement = document.getElementById('refineTotalScore');
+            if (refineTotalElement) {
+                refineTotalElement.textContent = refineTotal.toLocaleString('pt-BR');
+            }
+        }
+
+        /**
+         * Lida com a mudança de estado do checkbox (para abas de Conquistas).
+         * @param {number} rowId - O ID da linha que foi alterada.
+         * @param {boolean} isChecked - O novo estado do checkbox.
+         */
+        function handleCheckChange(rowId, isChecked) {
+            const index = tableData.findIndex(row => row.id === rowId);
+            if (index !== -1) {
+                tableData[index].checked = isChecked;
+                updateTotalScore();
+                saveState(); // SALVA O ESTADO APÓS A MUDANÇA
+                
+                // Feedback visual na linha
+                const rowElement = document.getElementById('row-' + rowId);
+                if (rowElement) {
+                    if (isChecked) {
+                        rowElement.classList.add('bg-green-50', 'text-gray-500');
+                        rowElement.classList.remove('hover:bg-gray-50');
+                    } else {
+                        rowElement.classList.remove('bg-green-50', 'text-gray-500');
+                        rowElement.classList.add('hover:bg-gray-50');
+                    }
+                }
+            }
+        }
+        
+        /**
+         * Atualiza o total de pontos de uma linha específica na tabela de refinos.
+         * @param {string} level - O nível de refino (ex: '+7').
+         */
+        function updateRefineLineTotal(level) {
+            const tier = refineTiers.find(t => t.level === level);
+            if (!tier) return;
+
+            const quantity = refineQuantities[level];
+            const lineTotal = quantity * tier.points;
+            
+            const lineTotalElement = document.getElementById(`line-total-${level.replace('+', '')}`);
+            if (lineTotalElement) {
+                lineTotalElement.textContent = lineTotal.toLocaleString('pt-BR');
+            }
+        }
+
+        /**
+         * Lida com a mudança de quantidade de itens na tabela de refinos.
+         * @param {string} level - O nível de refino (ex: '+7').
+         * @param {string} value - O novo valor digitado.
+         */
+        function handleRefineQuantityChange(level, value) {
+            const quantity = parseInt(value) || 0;
+            // Garante que a quantidade não seja negativa
+            refineQuantities[level] = Math.max(0, quantity); 
+            
+            updateRefineLineTotal(level); // 1. Atualiza o total da linha
+            updateTotalScore();          // 2. Atualiza o total geral e o subtotal de refinos
+            saveState();                 // 3. SALVA O ESTADO APÓS A MUDANÇA
+        }
+
+        /**
+         * Renderiza a tabela de Refinos (aba 'refinos').
+         */
+        function renderRefineTable() {
+            dataTable.innerHTML = ''; 
+            tableHead.innerHTML = '';
+
+            // Cabeçalho da tabela de Refinos
+            const refineHeaderHtml = `
+                <thead class="bg-indigo-100">
+                    <tr>
+                        <th colspan="4" class="px-6 py-3 text-left text-sm font-bold text-indigo-700 uppercase tracking-wider">
+                            Pontuação por Refino de Item Equipado (Cálculo Dinâmico)
+                        </th>
+                    </tr>
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider w-1/6">
+                            Refino
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider w-1/5">
+                            Pontos por Item Equipado
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider w-1/4">
+                            Qtd de Itens
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-700 uppercase tracking-wider w-2/5">
+                            Total da Linha
+                        </th>
+                    </tr>
+                </thead>
+            `;
+            tableHead.insertAdjacentHTML('beforeend', refineHeaderHtml);
+
+            // Corpo da tabela de Refinos
+            let tableHtml = '';
+
+            refineTiers.forEach(tier => {
+                // Assegura que o valor carregado seja usado, ou 0 se não houver
+                const currentQuantity = refineQuantities[tier.level] || 0; 
+                const lineTotal = currentQuantity * tier.points;
+
+                tableHtml += `
+                    <tr id="refine-row-${tier.level.replace('+', '')}" class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">${tier.level}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${tier.points.toLocaleString('pt-BR')}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <input
+                                type="number"
+                                min="0"
+                                value="${currentQuantity}"
+                                data-level="${tier.level}"
+                                oninput="handleRefineQuantityChange(this.getAttribute('data-level'), this.value)"
+                                class="w-full p-2 border border-gray-300 rounded-lg text-center font-mono text-gray-800 focus:ring-indigo-500 focus:border-indigo-500"
+                            />
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-right text-indigo-600">
+                            <span id="line-total-${tier.level.replace('+', '')}">${lineTotal.toLocaleString('pt-BR')}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // Rodapé com o total de pontos da aba Refinos
+            tableHtml += `
+                <tr class="bg-gray-100 border-t-4 border-indigo-600">
+                    <td colspan="3" class="px-6 py-4 text-right text-base font-bold text-gray-800">TOTAL DE PONTOS DE REFINO:</td>
+                    <td class="px-6 py-4 text-right text-2xl font-extrabold text-indigo-700">
+                        <span id="refineTotalScore">${calculateRefinePoints().toLocaleString('pt-BR')}</span>
+                    </td>
+                </tr>
+            `;
+
+            dataTable.insertAdjacentHTML('beforeend', tableHtml);
+        }
+
+        /**
+         * Desenha (renderiza) a tabela de conquistas, filtrando pelos dados da aba atual (exceto 'refinos').
+         */
+        function renderAchievementTable() {
+            dataTable.innerHTML = ''; // Limpa o corpo anterior
+            tableHead.innerHTML = ''; // Limpa o cabeçalho anterior
+
+            // Cabeçalho padrão para as abas de Conquistas
+            const achievementHeaderHtml = `
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/2">
+                        Conquista / Descrição
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Pontos
+                    </th>
+                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Check
+                    </th>
+                </tr>
+            `;
+            tableHead.insertAdjacentHTML('beforeend', achievementHeaderHtml);
+            
+            const filteredData = tableData.filter(row => row.group === currentTab);
+
+            filteredData.forEach(row => {
+                // Usa o estado 'checked' carregado para definir a cor
+                const checkedClass = row.checked ? 'bg-green-50 text-gray-500' : 'hover:bg-gray-50';
+                
+                // Separa o título da descrição para negrito
+                const parts = row.description.split(':');
+                const title = parts[0];
+                const description = parts.length > 1 ? parts.slice(1).join(':').trim() : '';
+
+                const descriptionText = description 
+                    ? `<span class="font-bold text-gray-900">${title}</span>: ${description}`
+                    : `<span class="font-bold text-gray-900">${title}</span>`;
+
+                const rowHtml = `
+                    <tr id="row-${row.id}" class="${checkedClass} transition duration-150">
+                        <td class="px-6 py-4 whitespace-normal text-sm font-medium">
+                            ${descriptionText}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-semibold">
+                            ${row.points}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">
+                            <input
+                                type="checkbox"
+                                ${row.checked ? 'checked' : ''}
+                                data-id="${row.id}"
+                                class="h-5 w-5 text-indigo-600 bg-gray-100 border-gray-300 rounded focus:ring-indigo-500 cursor-pointer"
+                                onchange="handleCheckChange(${row.id}, this.checked)"
+                            >
+                        </td>
+                    </tr>
+                `;
+                dataTable.insertAdjacentHTML('beforeend', rowHtml);
+            });
+            updateTotalScore(); // Garante que a pontuação total e o Tier estejam corretos
+        }
+
+
+        /**
+         * Alterna a aba ativa e redesenha a tabela.
+         * @param {string} tabName - O nome da aba.
+         */
+        function showTab(tabName) {
+            currentTab = tabName;
+            
+            // Atualiza o estado visual dos botões
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            if (tabName === 'refinos') {
+                renderRefineTable();
+            } else {
+                renderAchievementTable();
+            }
+        }
+
+        // Inicia a renderização ao carregar a janela
+        window.onload = function() {
+            loadState();       // 1. Carrega os dados salvos
+            renderTierTable(); // 2. Renderiza a tabela de Tiers
+            showTab('geral');  // 3. Inicia na aba 'geral' (que já chama updateTotalScore)
+        }
+    </script>
+</body>
+</html>

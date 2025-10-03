@@ -1,0 +1,2 @@
+# FHCalculator
+Ragnatales FH Calculator
